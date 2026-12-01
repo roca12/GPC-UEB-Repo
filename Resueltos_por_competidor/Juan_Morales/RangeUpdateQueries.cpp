@@ -1,0 +1,95 @@
+/*
+ * Autor: OtherSpanish
+ * Problema: Range Update Queries
+ * Juez online: CSES
+ * Veredicto: Accepted
+ * URL: https://cses.fi/problemset/result/19485659/
+ */
+#include <bits/stdc++.h>
+using namespace std;
+#define ll long long
+
+struct ArbolFenwick {
+  int n;
+  vector<long long> t;
+
+  ArbolFenwick(int tam = 0) : n(tam), t(tam + 1, 0) {}
+
+  void construir(const vector<long long> &a) {
+    t.assign(n + 1, 0);
+    for (int i = 1; i <= n; i++) {
+      t[i] += a[i - 1];
+      int j = i + (i & -i);
+      if (j <= n)
+        t[j] += t[i];
+    }
+  }
+
+  void actualizar(int i, long long v) {
+    for (; i <= n; i += i & -i)
+      t[i] += v;
+  }
+
+  void fijar(int i, long long x) { actualizar(i, x - valor(i)); }
+
+  long long prefijo(int i) const {
+    long long s = 0;
+    for (; i > 0; i -= i & -i)
+      s += t[i];
+    return s;
+  }
+
+  long long rango(int l, int r) const {
+    if (l > r)
+      return 0;
+    return prefijo(r) - prefijo(l - 1);
+  }
+
+  long long valor(int i) const { return rango(i, i); }
+
+  int limite_inferior(long long objetivo) const {
+    int pos = 0, paso = 1;
+    long long ac = 0;
+    while ((paso << 1) <= n)
+      paso <<= 1;
+    for (; paso > 0; paso >>= 1) {
+      int nx = pos + paso;
+      if (nx <= n && ac + t[nx] < objetivo) {
+        pos = nx;
+        ac += t[nx];
+      }
+    }
+    return pos + 1;
+  }
+
+  void limpiar() { fill(t.begin(), t.end(), 0); }
+};
+
+int main() {
+  ios_base::sync_with_stdio(false);
+  cin.tie(nullptr);
+
+  int n, q;
+  cin >> n >> q;
+
+  vector<ll> arr(n + 1);
+  for (int i = 1; i <= n; i++) cin >> arr[i];
+
+  ArbolFenwick bit(n + 1);
+
+  while (q--) {
+    int query;
+    cin >> query;
+    if (query == 1) {
+      int l, r;
+      ll inc;
+      cin >> l >> r >> inc;
+      bit.actualizar(l, inc);
+      bit.actualizar(r + 1, -inc);
+    } else {
+      int k;
+      cin >> k;
+      cout << arr[k] + bit.prefijo(k) << "\n";
+    }
+  }
+}
